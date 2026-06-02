@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CityRunner — Architecture Reference</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --border: #1e2330;
+    --accent: #f0a500;
+    --accent2: #00c8ff;
+    --accent3: #7c3aed;
+    --accent4: #10b981;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --danger: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 40px 24px;
+  }
+
+  h1 {
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    margin-bottom: 48px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .card.player::before   { background: var(--accent2); }
+  .card.manager::before  { background: var(--accent); }
+  .card.env::before      { background: var(--accent4); }
+  .card.obstacle::before { background: var(--danger); }
+  .card.collect::before  { background: #fbbf24; }
+  .card.audio::before    { background: var(--accent3); }
+  .card.ui::before       { background: #ec4899; }
+  .card.util::before     { background: var(--muted); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .player .card-icon   { background: rgba(0,200,255,0.12); }
+  .manager .card-icon  { background: rgba(240,165,0,0.12); }
+  .env .card-icon      { background: rgba(16,185,129,0.12); }
+  .obstacle .card-icon { background: rgba(239,68,68,0.12); }
+  .collect .card-icon  { background: rgba(251,191,36,0.12); }
+  .audio .card-icon    { background: rgba(124,58,237,0.12); }
+  .ui .card-icon       { background: rgba(236,72,153,0.12); }
+  .util .card-icon     { background: rgba(100,116,139,0.12); }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .script-name {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .player .script-name   { color: var(--accent2); }
+  .manager .script-name  { color: var(--accent); }
+  .env .script-name      { color: var(--accent4); }
+  .obstacle .script-name { color: var(--danger); }
+  .collect .script-name  { color: #fbbf24; }
+  .audio .script-name    { color: #a78bfa; }
+  .ui .script-name       { color: #f472b6; }
+  .util .script-name     { color: var(--muted); }
+
+  .methods {
+    list-style: none;
+    margin-top: 10px;
+  }
+
+  .methods li {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .methods li:last-child { border-bottom: none; }
+
+  .method-type {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 1px 5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .pub  { background: rgba(0,200,255,0.15); color: var(--accent2); }
+  .priv { background: rgba(100,116,139,0.15); color: var(--muted); }
+  .evt  { background: rgba(240,165,0,0.15); color: var(--accent); }
+  .prop { background: rgba(16,185,129,0.15); color: var(--accent4); }
+
+  .flow-section {
+    max-width: 1400px;
+    margin: 48px auto 0;
+  }
+
+  .flow-title {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .flow {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .flow-node {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .flow-arrow {
+    color: var(--muted);
+    font-size: 1.2rem;
+  }
+
+  .pool-section {
+    max-width: 1400px;
+    margin: 32px auto 0;
+  }
+
+  .pool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .pool-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pool-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .pool-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: rgba(255,255,255,0.06);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  footer {
+    max-width: 1400px;
+    margin: 48px auto 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<h1>CityRunner Endless Runner</h1>
+<div class="subtitle">Unity 6 · C# · URP · Android · Architecture Reference</div>
+
+<div class="grid">
+
+  <!-- Player -->
+  <div class="card player">
+    <div class="card-header">
+      <div class="card-icon">🏃</div>
+      <div>
+        <div class="card-title">Scripts/Player</div>
+        <div class="script-name">PlayerController.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> MoveLeft() / MoveRight()</li>
+      <li><span class="method-type pub">pub</span> Jump()</li>
+      <li><span class="method-type pub">pub</span> StartSlide()</li>
+      <li><span class="method-type pub">pub</span> Die()</li>
+      <li><span class="method-type pub">pub</span> ResetPlayer()</li>
+      <li><span class="method-type priv">priv</span> HandleInput() — touch + keyboard</li>
+      <li><span class="method-type priv">priv</span> EvaluateSwipe(Vector2)</li>
+      <li><span class="method-type priv">priv</span> HandleMovement() — CharacterController</li>
+      <li><span class="method-type priv">priv</span> OnControllerColliderHit</li>
+    </ul>
+  </div>
+
+  <div class="card player">
+    <div class="card-header">
+      <div class="card-icon">🎥</div>
+      <div>
+        <div class="card-title">Scripts/Player</div>
+        <div class="script-name">CameraFollow.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type priv">priv</span> FollowTarget() — SmoothDamp</li>
+      <li><span class="method-type priv">priv</span> UpdateFOV() — speed-linked FOV</li>
+      <li><span class="method-type prop">cfg</span> offset, positionSmoothTime</li>
+      <li><span class="method-type prop">cfg</span> defaultFOV / maxSpeedFOV</li>
+    </ul>
+  </div>
+
+  <!-- Managers -->
+  <div class="card manager">
+    <div class="card-header">
+      <div class="card-icon">⚙️</div>
+      <div>
+        <div class="card-title">Scripts/Managers</div>
+        <div class="script-name">GameManager.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> StartGame()</li>
+      <li><span class="method-type pub">pub</span> RestartGame()</li>
+      <li><span class="method-type pub">pub</span> TogglePause()</li>
+      <li><span class="method-type pub">pub</span> OnPlayerDied()</li>
+      <li><span class="method-type pub">pub</span> AddCoin(int)</li>
+      <li><span class="method-type pub">pub</span> ActivateDoubleScore(float)</li>
+      <li><span class="method-type pub">pub</span> ActivateSpeedBoost(float, float)</li>
+      <li><span class="method-type evt">evt</span> OnGameStarted, OnGameOver</li>
+      <li><span class="method-type evt">evt</span> OnScoreChanged, OnCoinsChanged</li>
+      <li><span class="method-type prop">prop</span> CurrentSpeed, CurrentScore, HighScore</li>
+    </ul>
+  </div>
+
+  <div class="card ui">
+    <div class="card-header">
+      <div class="card-icon">🖥️</div>
+      <div>
+        <div class="card-title">Scripts/Managers</div>
+        <div class="script-name">UIManager.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> ShowMainMenu()</li>
+      <li><span class="method-type pub">pub</span> ShowHUD()</li>
+      <li><span class="method-type pub">pub</span> ShowPauseMenu()</li>
+      <li><span class="method-type pub">pub</span> ShowGameOver(score, coins, hs)</li>
+      <li><span class="method-type pub">pub</span> ShowPowerUpIndicator(name, dur)</li>
+      <li><span class="method-type priv">priv</span> UpdateScore(int)</li>
+      <li><span class="method-type priv">priv</span> UpdateCoins(int)</li>
+      <li><span class="method-type priv">priv</span> PowerUpIndicatorRoutine (coroutine)</li>
+    </ul>
+  </div>
+
+  <!-- Environment -->
+  <div class="card env">
+    <div class="card-header">
+      <div class="card-icon">🌆</div>
+      <div>
+        <div class="card-title">Scripts/Environment</div>
+        <div class="script-name">InfiniteLevelGenerator.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> ResetLevel()</li>
+      <li><span class="method-type priv">priv</span> SpawnSection()</li>
+      <li><span class="method-type priv">priv</span> SpawnDecorations(pos, list)</li>
+      <li><span class="method-type priv">priv</span> DespawnOldSections()</li>
+      <li><span class="method-type prop">cfg</span> sectionLength=30, sectionsAhead=6</li>
+      <li><span class="method-type prop">cfg</span> roadPoolKey, building/light keys</li>
+    </ul>
+  </div>
+
+  <!-- Obstacles -->
+  <div class="card obstacle">
+    <div class="card-header">
+      <div class="card-icon">🚧</div>
+      <div>
+        <div class="card-title">Scripts/Obstacles</div>
+        <div class="script-name">ObstacleSpawner.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> SpawnForSection(origin, length)</li>
+      <li><span class="method-type priv">priv</span> SpawnObstacleRow(z)</li>
+      <li><span class="method-type priv">priv</span> SelectPattern(speed)</li>
+      <li><span class="method-type priv">priv</span> SelectObstacleType()</li>
+      <li><span class="method-type prop">data</span> EasyPatterns[3] / MediumPatterns[3]</li>
+      <li><span class="method-type prop">data</span> HardPatterns[3] — speed-gated</li>
+    </ul>
+  </div>
+
+  <div class="card obstacle">
+    <div class="card-header">
+      <div class="card-icon">🔄</div>
+      <div>
+        <div class="card-title">Scripts/Obstacles</div>
+        <div class="script-name">MovingObstacle.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> Initialize(lanePositions[])</li>
+      <li><span class="method-type priv">priv</span> Update() — lateral oscillation</li>
+      <li><span class="method-type prop">cfg</span> moveSpeed=3f</li>
+    </ul>
+  </div>
+
+  <!-- Collectibles -->
+  <div class="card collect">
+    <div class="card-header">
+      <div class="card-icon">🪙</div>
+      <div>
+        <div class="card-title">Scripts/Collectibles</div>
+        <div class="script-name">CoinManager.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> SpawnCoinRow(origin, length)</li>
+      <li><span class="method-type pub">pub</span> CollectCoin(GameObject, key)</li>
+      <li><span class="method-type pub">pub</span> ActivateMagnet(duration)</li>
+      <li><span class="method-type priv">priv</span> ApplyMagnet()</li>
+      <li><span class="method-type priv">priv</span> MagnetRoutine (coroutine)</li>
+    </ul>
+  </div>
+
+  <div class="card collect">
+    <div class="card-header">
+      <div class="card-icon">⚡</div>
+      <div>
+        <div class="card-title">Scripts/Collectibles</div>
+        <div class="script-name">PowerUpManager.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> ActivateMagnet()</li>
+      <li><span class="method-type pub">pub</span> ActivateSpeedBoost()</li>
+      <li><span class="method-type pub">pub</span> ActivateDoubleScore()</li>
+      <li><span class="method-type pub">pub</span> TrySpawnPowerUp(origin, length)</li>
+      <li><span class="method-type prop">prop</span> MagnetActive, SpeedBoostActive</li>
+    </ul>
+  </div>
+
+  <!-- Audio -->
+  <div class="card audio">
+    <div class="card-header">
+      <div class="card-icon">🎵</div>
+      <div>
+        <div class="card-title">Scripts/Audio</div>
+        <div class="script-name">AudioManager.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> PlayMusic() / StopMusic()</li>
+      <li><span class="method-type pub">pub</span> PlayCoinCollect()</li>
+      <li><span class="method-type pub">pub</span> PlayJump()</li>
+      <li><span class="method-type pub">pub</span> PlayCollision()</li>
+      <li><span class="method-type pub">pub</span> PlayPowerUp()</li>
+      <li><span class="method-type pub">pub</span> PlayButtonClick()</li>
+      <li><span class="method-type pub">pub</span> ToggleMusicMute()</li>
+      <li><span class="method-type pub">pub</span> SetMusicVolume(float)</li>
+      <li><span class="method-type priv">priv</span> FadeRoutine (coroutine)</li>
+    </ul>
+  </div>
+
+  <!-- Utils -->
+  <div class="card util">
+    <div class="card-header">
+      <div class="card-icon">♻️</div>
+      <div>
+        <div class="card-title">Scripts/Utils</div>
+        <div class="script-name">ObjectPool.cs</div>
+      </div>
+    </div>
+    <ul class="methods">
+      <li><span class="method-type pub">pub</span> Get(key, pos, rot) → GameObject</li>
+      <li><span class="method-type pub">pub</span> Return(GameObject)</li>
+      <li><span class="method-type pub">pub</span> ReturnAll()</li>
+      <li><span class="method-type priv">priv</span> InitializePools()</li>
+      <li><span class="method-type priv">priv</span> CreateNew(prefab, parent)</li>
+      <li><span class="method-type prop">data</span> Dictionary key→Stack&lt;GameObject&gt;</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- Game Loop Flow -->
+<div class="flow-section">
+  <div class="flow-title">// Game Loop Data Flow</div>
+  <div class="flow">
+    <div class="flow-node" style="color:var(--accent2)">PlayerController<br><small style="font-weight:400;color:var(--muted)">swipe / keyboard</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="color:var(--accent)">GameManager<br><small style="font-weight:400;color:var(--muted)">state / speed / score</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="color:#f472b6">UIManager<br><small style="font-weight:400;color:var(--muted)">HUD / panels</small></div>
+    <div class="flow-arrow">⟵ events</div>
+    <div class="flow-node" style="color:var(--accent4)">InfiniteLevelGen<br><small style="font-weight:400;color:var(--muted)">road sections</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="color:var(--muted)">ObjectPool<br><small style="font-weight:400;color:var(--muted)">get / return</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node" style="color:#ef4444">ObstacleSpawner<br><small style="font-weight:400;color:var(--muted)">patterns</small></div>
+    <div class="flow-arrow">+</div>
+    <div class="flow-node" style="color:#fbbf24">CoinManager<br><small style="font-weight:400;color:var(--muted)">rows / magnet</small></div>
+    <div class="flow-arrow">+</div>
+    <div class="flow-node" style="color:#a78bfa">PowerUpManager<br><small style="font-weight:400;color:var(--muted)">buffs</small></div>
+  </div>
+</div>
+
+<!-- ObjectPool Registry -->
+<div class="pool-section">
+  <div class="flow-title">// ObjectPool Registry (configure in Inspector)</div>
+  <div class="pool-grid">
+    <div class="pool-item"><span class="pool-key">Road</span><span class="pool-count">×10</span></div>
+    <div class="pool-item"><span class="pool-key">BuildingA</span><span class="pool-count">×8</span></div>
+    <div class="pool-item"><span class="pool-key">BuildingB</span><span class="pool-count">×8</span></div>
+    <div class="pool-item"><span class="pool-key">BuildingC</span><span class="pool-count">×8</span></div>
+    <div class="pool-item"><span class="pool-key">StreetLight</span><span class="pool-count">×16</span></div>
+    <div class="pool-item"><span class="pool-key">Tree</span><span class="pool-count">×8</span></div>
+    <div class="pool-item"><span class="pool-key">Sign</span><span class="pool-count">×4</span></div>
+    <div class="pool-item"><span class="pool-key">Train</span><span class="pool-count">×8</span></div>
+    <div class="pool-item"><span class="pool-key">Barricade</span><span class="pool-count">×10</span></div>
+    <div class="pool-item"><span class="pool-key">Roadblock</span><span class="pool-count">×10</span></div>
+    <div class="pool-item"><span class="pool-key">MovingObstacle</span><span class="pool-count">×6</span></div>
+    <div class="pool-item"><span class="pool-key">Coin</span><span class="pool-count">×60</span></div>
+    <div class="pool-item"><span class="pool-key">MagnetPowerUp</span><span class="pool-count">×3</span></div>
+    <div class="pool-item"><span class="pool-key">SpeedBoostPowerUp</span><span class="pool-count">×3</span></div>
+    <div class="pool-item"><span class="pool-key">DoubleScorePowerUp</span><span class="pool-count">×3</span></div>
+  </div>
+</div>
+
+<footer>
+  <span>CityRunner · Unity 6 · URP · IL2CPP · Android API 24+</span>
+  <span>9 scripts · ~1,100 lines · Zero GC in hot path</span>
+</footer>
+
+</body>
+</html>
